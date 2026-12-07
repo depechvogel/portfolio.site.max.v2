@@ -1,0 +1,67 @@
+/* ==========================================================
+   MAX.OS — piv/ and development/ (text documents)
+   First version: both pages get their own identity next.
+   ========================================================== */
+
+.doc-stack {
+  display: grid;
+  gap: 30px;
+}
+
+/* PI&V: identity and vision side by side */
+.doc-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
+  align-items: start;
+}
+
+.doc-pair .prose,
+.doc-grid .prose {
+  max-width: none;
+}
+
+/* development: four competences in a 2×2 grid */
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
+  align-items: start;
+}
+
+/* wide windows: text in two columns so the space gets used */
+.prose.cols {
+  max-width: none;
+  columns: 2 32ch;
+  column-gap: clamp(32px, 4vw, 64px);
+}
+
+.prose.cols h2 {
+  column-span: all;
+}
+
+.doc-window {
+  animation: load-in 320ms steps(5) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.doc-window .window-body {
+  padding: clamp(20px, 3.4vw, 40px);
+}
+
+@keyframes load-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (max-width: 1000px) {
+  .doc-pair,
+  .doc-grid {
+    grid-template-columns: 1fr;
+  }
+}

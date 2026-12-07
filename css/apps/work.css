@@ -1,0 +1,186 @@
+/* ==========================================================
+   MAX.OS — work/ (file explorer)
+   ========================================================== */
+
+.explorer .window-bar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.view-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.view-btn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: var(--border-thin);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.view-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.view-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.explorer-items {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-content: center;
+  gap: 10px;
+  padding: clamp(14px, 2.4vw, 24px);
+  list-style: none;
+}
+
+.ex-item {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+  height: 100%;
+  padding: 16px;
+  border: 2px solid transparent;
+  text-decoration: none;
+  animation: load-in 300ms steps(5) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.ex-item:hover,
+.ex-item:focus-visible {
+  border-color: var(--ink);
+  background: var(--paper-light);
+  box-shadow: var(--shadow-small);
+  outline: none;
+}
+
+.ex-item .icon {
+  width: clamp(88px, 14dvh, 136px);
+  height: clamp(88px, 14dvh, 136px);
+  transition: transform 120ms steps(2);
+}
+
+.ex-item:hover .icon {
+  transform: translateY(-3px);
+}
+
+.ex-name {
+  font-family: var(--font-pixel);
+  font-size: clamp(25px, 3.2dvh, 32px);
+  line-height: 1;
+}
+
+.ex-meta {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ex-desc {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+@keyframes load-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* list view */
+
+.explorer[data-view="list"] .explorer-items {
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 0;
+  padding: 0;
+}
+
+.explorer[data-view="list"] .ex-item {
+  grid-template-columns: 44px minmax(150px, 240px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: var(--border-thin);
+  box-shadow: none;
+}
+
+.explorer[data-view="list"] li:last-child .ex-item {
+  border-bottom: none;
+}
+
+.explorer[data-view="list"] .ex-item .icon {
+  width: 42px;
+  height: 42px;
+}
+
+.explorer[data-view="list"] .ex-name {
+  font-size: 20px;
+}
+
+.explorer[data-view="list"] .ex-meta {
+  order: 4;
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .explorer[data-view="list"] .ex-item {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+
+  .explorer[data-view="list"] .ex-item .icon {
+    grid-row: span 2;
+  }
+
+  .explorer[data-view="list"] .ex-desc {
+    display: none;
+  }
+
+  .explorer[data-view="list"] .ex-meta {
+    order: 0;
+    text-align: left;
+  }
+}
+
+/* phones: two folders per row, short */
+@media (max-width: 560px) {
+  .explorer-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+
+  .ex-item {
+    padding: 10px;
+  }
+
+  .ex-item .icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .ex-name {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .ex-desc {
+    display: none;
+  }
+}

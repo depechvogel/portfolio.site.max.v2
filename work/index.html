@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Work | Max Otten</title>
+  <meta name="description" content="Everything Max Otten has made: the Qwiek internship, the bachelor end project, bachelor projects at TU/e and personal projects.">
+  <meta property="og:title" content="Work | Max Otten">
+  <meta property="og:description" content="Everything Max Otten has made: the Qwiek internship, the bachelor end project, bachelor projects at TU/e and personal projects.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#1b2113">
+  <script>try{if(sessionStorage.getItem("maxos-shutter")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("shutter-in")}catch(e){}</script>
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/apps/work.css">
+</head>
+<body data-root="../" data-nav="work" data-app="work">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="menubar" data-menubar></header>
+  <main class="screen screen--fill" id="main">
+    <header class="page-head">
+      <div class="page-title">
+        <nav class="path" aria-label="Path"><a href="../">max.os</a><span>/</span><span aria-current="page">work</span></nav>
+        <h1>Work</h1>
+      </div>
+      <div class="page-intro">
+        <p class="lede">Everything I've made, sorted by where it came from: my internship, my bachelor end project, the projects I did at TU/e and the things I build on my own.</p>
+      </div>
+    </header>
+
+    <section class="window explorer" data-explorer data-view="grid" aria-label="work folder">
+      <div class="window-bar">
+        <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="title">explorer.app</p>
+        <div class="bar-end view-toggle">
+          <button class="view-btn" type="button" data-view="grid" aria-pressed="true" aria-label="Grid view"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button>
+          <button class="view-btn" type="button" data-view="list" aria-pressed="false" aria-label="List view"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 2h14v3H1zM1 7h14v3H1zM1 12h14v3H1z"/></svg></button>
+        </div>
+      </div>
+
+      <ul class="explorer-items">
+        <li>
+          <a class="ex-item" href="qwiek/" style="--i:0; --icon-fill: var(--folder-purple)">
+            <span class="icon" data-icon="folder"></span>
+            <span class="ex-name">qwiek/</span>
+            <span class="ex-meta">internship · running now</span>
+            <span class="ex-desc">Physical-digital product development for care environments.</span>
+          </a>
+        </li>
+        <li>
+          <a class="ex-item" href="bep/" style="--i:1; --icon-fill: var(--folder-red)">
+            <span class="icon" data-icon="folder"></span>
+            <span class="ex-name">bep/</span>
+            <span class="ex-meta">bachelor end project · under construction</span>
+            <span class="ex-desc">My final bachelor project. Still loading.</span>
+          </a>
+        </li>
+        <li>
+          <a class="ex-item" href="bachelor-projects/" style="--i:2; --icon-fill: var(--folder-blue)">
+            <span class="icon" data-icon="folder"></span>
+            <span class="ex-name">bachelor-projects/</span>
+            <span class="ex-meta" data-count="bachelor">projects</span>
+            <span class="ex-desc">Semester projects and courses from Industrial Design at TU/e.</span>
+          </a>
+        </li>
+        <li>
+          <a class="ex-item" href="personal-projects/" style="--i:3; --icon-fill: var(--folder-yellow)">
+            <span class="icon" data-icon="folder"></span>
+            <span class="ex-name">personal-projects/</span>
+            <span class="ex-meta" data-count="personal">projects</span>
+            <span class="ex-desc">Things I build because I want them to exist. Including this website.</span>
+          </a>
+        </li>
+      </ul>
+
+    </section>
+  </main>
+  <script src="../js/main.js"></script>
+  <script src="../js/data/projects.js"></script>
+  <script src="../js/apps/work.js"></script>
+</body>
+</html>

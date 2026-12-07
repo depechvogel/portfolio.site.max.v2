@@ -1,700 +1,661 @@
-const body = document.body;
-const currentPage = body.dataset.page;
+/* ==========================================================
+   MAX.OS — system script
+   ----------------------------------------------------------
+   Loaded by every page. Builds the shared parts of the OS:
+   menu bar (with back button), contact window, page
+   transition, CRT effect toggle, clock, icons, window
+   dragging and tabs.
 
-const desktop = document.getElementById("desktop");
-const mainNav = document.getElementById("mainNav");
-const mobileMenu = document.getElementById("mobileMenu");
-const fxToggle = document.getElementById("fxToggle");
+   Every page tells this script where it is with attributes
+   on <body>:
+     data-root  path back to the site root ("./", "../", "../../")
+     data-nav   which menu item is active ("work", "piv", ...)
+     data-app   which app this page is (used for styling)
 
-const navLinks = document.querySelectorAll(".main-nav a");
-const projectsGrid = document.getElementById("projectsGrid");
+   The back button points to the last link in the page's
+   path line (max.os / work / qwiek → back goes to work).
+   ========================================================== */
 
-const projectOverlay = document.getElementById("projectOverlay");
-const projectClose = document.getElementById("projectClose");
-const projectModalFile = document.getElementById("projectModalFile");
-const projectModalCategory = document.getElementById("projectModalCategory");
-const projectModalTitle = document.getElementById("projectModalTitle");
-const projectModalLead = document.getElementById("projectModalLead");
-const projectModalOverview = document.getElementById("projectModalOverview");
-const projectModalProcess = document.getElementById("projectModalProcess");
-const projectModalOutcome = document.getElementById("projectModalOutcome");
-const projectModalOverviewTitle = document.getElementById("projectModalOverviewTitle");
-const projectModalProcessTitle = document.getElementById("projectModalProcessTitle");
-const projectModalOutcomeTitle = document.getElementById("projectModalOutcomeTitle");
-const projectModalTags = document.getElementById("projectModalTags");
+(() => {
+  /* ---------- settings ---------- */
 
-const projectModalBody = document.getElementById("projectModalBody");
-const projectMainImage = document.getElementById("projectMainImage");
-const projectMainImageTag = document.getElementById("projectMainImageTag");
-const projectImageCounter = document.getElementById("projectImageCounter");
-const projectImageCaption = document.getElementById("projectImageCaption");
-const projectGalleryStrip = document.getElementById("projectGalleryStrip");
+  const CONFIG = {
+    email: "maxjanotten@gmail.com",
+    linkedin: "https://www.linkedin.com/in/max-otten-81474a243",
+    linkedinLabel: "max-otten",
+  };
 
-const lightbox = document.getElementById("lightbox");
-const lightboxBack = document.getElementById("lightboxBack");
-const lightboxPrev = document.getElementById("lightboxPrev");
-const lightboxNext = document.getElementById("lightboxNext");
-const lightboxImage = document.getElementById("lightboxImage");
-const lightboxCounter = document.getElementById("lightboxCounter");
+  const NAV_ITEMS = [
+    { id: "work", label: "Work", href: "work/" },
+    { id: "piv", label: "PI&V", href: "piv/" },
+    { id: "development", label: "Development", href: "development/" },
+  ];
 
-const profileFileButton = document.getElementById("profileFileButton");
-const profileOverlay = document.getElementById("profileOverlay");
+  // page transition timing (ms) — keep in sync with css/style.css
+  const SHUTTER_CLOSE = 320;
+  const SHUTTER_HOLD = 220; // how long it stays shut before opening
+  const SHUTTER_OPEN = 360;
 
-let activeProjectKey = null;
-let activeImageIndex = 0;
+  /* ---------- basics ---------- */
 
-const projectData = {
-  project1: {
-    file: "project_01.txt",
-    category: "interactive object",
-    title: "BOB: Stress-Relief Companion",
-    summary: "A portable interactive companion that senses possible stress through heart rate data and guides the user through a calming breathing exercise.",
-    lead: "BOB was developed during CBL-P2 as a portable stress-relief companion that helps users become aware of stress and regulate their breathing.",
-    sectionTitles: {
-      overview: "Overview & mechanism",
-      process: "My contribution",
-      outcome: "Reflection"
+  const html = document.documentElement;
+  const body = document.body;
+  const ROOT = body.dataset.root || "./";
+  const ACTIVE = body.dataset.nav || "";
+  const isDesktopWidth = () => window.matchMedia("(min-width: 761px)").matches;
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // localStorage / sessionStorage can throw (private mode, embeds)
+  const makeStore = (area) => ({
+    get(key) {
+      try {
+        return window[area].getItem(key);
+      } catch {
+        return null;
+      }
     },
-    overview: "BOB was developed during CBL-P2 as a portable stress-relief companion. The prototype uses a pulse sensor to measure heart rate and compare it to an adjustable threshold. When the measured heart rate is elevated, BOB gives red LED feedback and starts a 40-second breathing routine. During this routine, the body expands and contracts through an internal servo mechanism, helping the user follow the breathing rhythm physically. When the heart rate is not elevated, BOB gives calmer blue feedback instead. The final prototype combined an Arduino Uno, pulse sensor, RGB LED strip, mini servo, battery pack, 3D printed internal parts and a soft exterior.",
-    process: "My contribution focused mainly on the technical and physical development of the prototype. I designed and assembled several of the 3D printed internal parts using Fusion 360. I also helped build the circuit and integrate the electronic components. A major part of my work was writing sections of the Arduino code, especially the logic that connected the heart rate threshold system to the servo movement. This made it possible for BOB to respond physically when the measured heart rate was elevated. Around the midterm, I also helped research how users would naturally hold BOB, which informed the placement of the pulse sensor.",
-    outcome: "BOB was important for me because it showed how sensors, code, movement, light and product embodiment can work together in one physical-digital interaction. It also taught me that technical functionality only becomes meaningful when it supports the intended user experience.",
-    tags: ["prototype", "interaction", "industrial design", "arduino", "embodied interaction", "stress relief"],
-    images: [
-      { src: "assets/images/project1/cover.jpeg", caption: "final prototype frame" },
-      { src: "assets/images/project1/01.jpg", caption: "components frame" },
-      { src: "assets/images/project1/02.jpeg", caption: "mid-term demo-day frame" },
-      { src: "assets/images/project1/03.jpeg", caption: "team frame" }
-    ]
-  },
+    set(key, value) {
+      try {
+        window[area].setItem(key, value);
+      } catch {
+        /* ignore */
+      }
+    },
+    remove(key) {
+      try {
+        window[area].removeItem(key);
+      } catch {
+        /* ignore */
+      }
+    },
+  });
+  const store = makeStore("localStorage");
+  const session = makeStore("sessionStorage");
 
-  project2: {
-    file: "project_02.txt",
-    category: "service design",
-    title: "Hart van Woensel",
-    summary: "A preventive health concept for Catharina Hospital and the Woensel neighbourhood, focused on community, participation and low-threshold support.",
-    lead: "Hart van Woensel was developed during P3 within the Health & Inclusive Design squad as a preventive health concept for Catharina Hospital and the Woensel neighbourhood.",
-    sectionTitles: {
-      overview: "Overview & system",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "Hart van Woensel was developed during P3 within the Health & Inclusive Design squad. The project responded to a challenge from Catharina Hospital, which is dealing with increasing pressure on care. Instead of designing a medical product, we looked at how everyday factors such as loneliness, limited support at home, low structure after discharge and lack of community connection can influence health. The final concept became a preventive community centre for the Woensel neighbourhood. Hart van Woensel supports health in a non-medical way, by creating situations where social contact, movement, shared meals and informal support can happen naturally. The system included a physical community centre, recurring activities, a website, a booklet, a visual identity and a communication structure for hospital staff.",
-    process: "My contribution was mainly in research, sketching, visualisation, model making and stakeholder communication. During the research phase, I helped map the healthcare context, stakeholders and existing initiatives around Woensel. Through interviews, field observations, literature research and meetings with Catharina Hospital, we learned that accessibility and trust were crucial. I then helped translate those insights into visual material, including sketches, spatial concepts, presentation slides, branding explorations and the physical model. Because the concept was not one clear product, the visual communication had to carry a lot of the story. This pushed me to work more deliberately with hierarchy, clarity and storytelling.",
-    outcome: "Hart van Woensel was an important project for me because it moved away from the type of physical product I was more used to. It taught me how industrial design can also operate through systems, services and stakeholder relationships. The concept was received positively by Catharina Hospital, who saw potential in using it as a starting point for future development. For me, it was a useful introduction to designing something broader than an object.",
-    tags: ["research", "system", "concept"],
-    images: [
-      { src: "assets/images/project2/cover.jpeg", caption: "scaled model frame" },
-      { src: "assets/images/project2/01.jpeg", caption: "front page booklet frame" },
-      { src: "assets/images/project2/02.jpeg", caption: "exploratory logo sketch frame" },
-      { src: "assets/images/project2/03.jpeg", caption: "final demo-day display frame" }
-    ]
-  },
+  /* ---------- icons ----------
+     Drawn on an 88×88 grid. Straight lines stay crisp, diagonal
+     lines (class "d") are drawn smooth. */
 
-  project3: {
-    file: "project_03.txt",
-    category: "interaction design",
-    title: "The Bomb Clock",
-    summary: "An interactive wake-up puzzle that turns stopping an alarm into a tense sequence of tactile, embodied actions.",
-    lead: "The Bomb Clock was made for the Aesthetics of Interaction course as an alarm puzzle that deliberately makes waking up more physical and inconvenient.",
-    sectionTitles: {
-      overview: "Overview & interaction",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "The Bomb Clock was made for the Aesthetics of Interaction course as an interactive wake-up puzzle. Instead of making an alarm easier to stop, we deliberately made the action more physical, tense and inconvenient. The final prototype worked like a bomb-like alarm clock that had to be defused. Users had to interact with different sides of the object by twisting a knob, connecting wires, solving a sliding puzzle and pressing a button grid. Only after completing these actions did the large red top button become available. The goal was not efficiency, but tension, hesitation and a small feeling of reward when the alarm was finally stopped.",
-    process: "My contribution was mainly in the technical integration and ideation of the prototype. I created the circuit for the electronic components, connected the separate parts and wrote the code needed for the different systems to work together. This included making the LEDs, buttons and puzzle elements respond correctly during the defusing sequence. I also contributed through sketching and idea generation. Several interaction ideas and physical elements that started as sketches or early concepts became part of the final prototype. Across the process, I helped translate the rough alarm puzzle idea into a more complete physical-digital interaction.",
-    outcome: "The final prototype was a mostly functional interactive alarm puzzle. The strongest moment was the release of the red top button, which only became usable after the other tasks were completed using a Wizard of Oz trick. This project taught me that interaction design is not only about what a product does, but also about how it feels to use. Small details like resistance, timing, sound and physical effort can strongly shape the experience.",
-    tags: ["interaction", "arduino", "prototype", "tactile", "embodied interaction"],
-    images: [
-      { src: "assets/images/project3/cover.jpeg", caption: "cover frame" },
-      { src: "assets/images/project3/01.jpeg", caption: "components context frame" },
-      { src: "assets/images/project3/02.png", caption: "main iterations frame" },
-      { src: "assets/images/project3/03.jpeg", caption: "final prototype frame" }
-    ]
-  },
+  const ICONS = {
+    folder:
+      '<path class="f s d" d="M10 74V24H36L48 36H76V74H10Z"/><path class="n s" d="M18 66H68" opacity=".15"/>',
+    doc:
+      '<path class="f s d" d="M24 10H52L66 24V76H24V10Z"/><path class="n s" d="M52 10V24H66"/><path class="n s" d="M34 38H56M34 48H56M34 58H50" opacity=".32"/>',
+    photo:
+      '<path class="f s d" d="M18 16H62L72 26V72H18V16Z"/><path class="n s" d="M62 16V26H72"/><rect class="n s" x="28" y="32" width="34" height="28" opacity=".22"/><path class="k d" d="M31 56L41 44L48 51L54 45L60 56Z" opacity=".38"/>',
+    link:
+      '<rect class="f s" x="16" y="20" width="56" height="44"/><path class="n s" d="M16 32H72"/><rect class="k" x="22" y="24" width="4" height="4" opacity=".34"/><rect class="k" x="30" y="24" width="4" height="4" opacity=".34"/><rect class="k" x="38" y="24" width="4" height="4" opacity=".34"/><path class="n s" d="M28 44H58M28 52H50" opacity=".24"/>',
+    mail:
+      '<rect class="f s" x="14" y="22" width="60" height="44"/><path class="n s d" d="M16 24L44 46L72 24"/>',
+    cone:
+      '<path class="a d" d="M38 14H50L64 70H24Z"/><path class="w d" d="M34 30H54L56 38H32ZM29.5 48H58.5L60.5 56H27.5Z"/><path class="n s d" d="M38 14H50L64 70H24Z"/><rect class="f s" x="14" y="70" width="60" height="8"/>',
+  };
 
-  project4: {
-    file: "project_04.txt",
-    category: "speculative design",
-    title: "Earth Day Celebration",
-    summary: "A speculative dinner about fairness, labour and social division, staged through a fictional Earth Day ritual in a future space colony.",
-    lead: "Earth Day Celebration was made for DUB220 as a speculative dinner about fairness, labour and social division.",
-    sectionTitles: {
-      overview: "Overview & setup",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "Earth Day Celebration placed four participants inside a fictional space-colony ritual, where Earth is no longer home but something remembered through ceremony. In the scenario, every participant received an Earth Day capsule. Before dinner, they used mechanical click counters to represent their work performance. The amount of clicks determined the quality of their meal. Higher-ranked participants received a better Earth-focused meal, while lower-ranked participants received a simpler version. On paper, everyone had the same task. In practice, the setup quickly created competition, suspicion and comparison.",
-    process: "My contribution was mainly in shaping the physical reveal, sketching the capsule interaction, making visual material and helping frame the dinner as a designed social experiment. I worked on how the capsule should open and how the moment of reveal could become the focal point of the dinner. The capsule had a hard metallic outside and a soft floral inside, creating a contrast between space technology and the memory of Earth. I also helped develop the visual and material atmosphere around the table, menu, counters and ritual, so the speculative world felt understandable enough for participants to react to.",
-    outcome: "The final result was a speculative dinner that made fairness feel unstable. Small design choices, like the counter, the unequal menu and the reveal mechanism, were enough to create pride, jealousy, resistance and discomfort. The project showed me that speculative design can be useful because it makes hidden social behaviour visible. It also taught me that making something strange or exaggerated can sometimes make a system easier to discuss.",
-    tags: ["speculative design", "interaction", "ritual", "testing", "social behaviour"],
-    images: [
-      { src: "assets/images/project4/cover.png", caption: "flower mechanism frame" },
-      { src: "assets/images/project4/01.jpeg", caption: "click counter frame" },
-      { src: "assets/images/project4/02.png", caption: "context sketch frame" },
-      { src: "assets/images/project4/03.jpeg", caption: "final dinner frame" }
-    ]
-  },
-
-  project5: {
-    file: "project_05.txt",
-    category: "physical computing",
-    title: "Creative Programming",
-    summary: "Two Creative Programming projects exploring generative visuals in Processing and an Arduino-controlled rocket game.",
-    lead: "Creative Programming consisted of two smaller projects that explored coding as both a visual and interactive design tool.",
-    sectionTitles: {
-      overview: "Overview & interaction",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "The first challenge was a generative visual experiment made in Processing. I created randomized eye compositions using vector shapes, constraints and variation. The second challenge moved from image-making into interaction. I built a small rocket game in Processing, controlled through an Arduino setup with a potentiometer and thermistor. The player controls the rocket, dodges clouds and stars, and tries to reach a finish line. Left-right movement is controlled with the potentiometer, while the boost is controlled by heat through the thermistor. Video: https://www.youtube.com/watch?v=-PtuvHu_7ZY",
-    process: "My contribution was the full development of both challenges. For the generative eye composition, I worked with vector-based shapes to build the sclera, iris and pupil before adding randomised variation. A major issue appeared when a raster-based mask did not export properly as a vector PDF, so I rebuilt the behaviour with constraints instead. For the rocket game, I wrote the Processing code, connected Arduino input through serial communication and mapped the potentiometer and thermistor values to movement and boost. I also worked on calibration, gravity, drag, acceleration, screen constraints, camera offsetting, collisions, flames, clouds, stars and game states.",
-    outcome: "The final result showed two different ways of using creative programming. The first challenge was more visual and generative, while the second was interactive and responsive. This course made coding feel less like a purely technical skill and more like a way to sketch behaviour. It also showed me how physical input can give a simple digital interaction much more personality.",
-    tags: ["electronics", "making", "prototype", "processing", "arduino"],
-    images: [
-      { src: "assets/images/project5/cover.png", caption: "challenge 2 gameplay frame" },
-      { src: "assets/images/project5/01.jpg", caption: "challenge 2 set-up frame" },
-      { src: "assets/images/project5/02.png", caption: "challenge 1 early idea frame" },
-      { src: "assets/images/project5/03.jpg", caption: "challenge 1 outcome frame" }
-    ]
-  },
-
-  project6: {
-    file: "project_06.txt",
-    category: "hybrid game design",
-    title: "ID-8",
-    summary: "A hybrid physical-digital board game for design students, focused on creative problem-solving, teamwork and design challenges.",
-    lead: "ID-8 was my first Industrial Design project: a hybrid physical-digital board game about creative problem-solving and teamwork.",
-    sectionTitles: {
-      overview: "Overview & gameplay",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "ID-8 is played as one team, with one shared pawn. The goal is to complete three challenges from each zone on the board. The board contains coloured areas, modifier cards, challenge cards and a rotating centre disk that can move the pawn to a random location. White spots trigger the disk mechanism. Black spots trigger a modifier card, which makes the next challenge more difficult. Some challenges are timed, some use a small rubric, and others rely on the group judging their own result. The main focus is not winning quickly, but brainstorming, making, discussing and finding efficient solutions together.",
-    process: "My contribution was mainly in concept development, early testing, board mechanics, challenge cards, visual direction and physical prototyping. I helped explore different educational objectives before we narrowed the game down to problem-solving, collaboration and creativity. In an early version, we tested more competitive challenges based on missing senses, such as drawing blindfolded while someone else explained without hearing. That test showed the game felt too repetitive and not collaborative enough. I then helped shift the concept towards a cooperative design challenge and worked on elements such as board layout, challenge structure, modifier cards, pawns, packaging and the spinning centre mechanism.",
-    outcome: "The final result was ID-8, a hybrid board game with custom pawns, challenge cards, modifiers, packaging and a physical board. Looking back, the project was messy but very useful. It taught me how easy it is to skip alignment in a group, and how important testing is before polishing details. As my first ID project, it introduced me to iteration, teamwork and designing through making.",
-    tags: ["hybrid game", "teamwork", "prototyping", "education", "design process"],
-    images: [
-      { src: "assets/images/project6/cover.jpg", caption: "cover frame" },
-      { src: "assets/images/project6/01.jpeg", caption: "game context frame" },
-      { src: "assets/images/project6/02.png", caption: "team frame" },
-      { src: "assets/images/project6/03.jpeg", caption: "final prototype frame" }
-    ]
-  },
-
-  project7: {
-    file: "project_07.txt",
-    category: "app development",
-    title: "Workout Tracker App",
-    summary: "A personal Android workout tracker prototype built in Flutter to log workouts, create programs, and review training progress.",
-    lead: "This personal project started from a frustration with existing workout tracking apps and became a self-directed Flutter prototype.",
-    sectionTitles: {
-      overview: "Overview & app logic",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "The Workout Tracker App is a personal Android prototype built to create programs, start workouts, log exercises, save sets and review training progress over time. The goal was not just to make another basic logging app, but to build something that supports how I personally want to train: quickly entering weight and reps, keeping previous sessions available and eventually giving smarter feedback based on progress. The app was built in Flutter using Dart and a modular screen structure. It includes separate areas for programs, active workouts, analytics, exercise data and settings.",
-    process: "My role in this project was basically everything. I designed the structure, built the app, tested the logic, fixed errors and kept refining the interface in the gym until it started to feel usable. I used Riverpod for state management, so the app could handle changing workout data more cleanly. The technical side involved setting up local storage, structured data models, providers and systems for saving and updating workout sessions. I also asked friends to test the app on different devices and with different workout preferences, which helped me avoid designing only from my own training logic.",
-    outcome: "The result is a working Android prototype that can be installed through an APK file and used for workout tracking. For me, the project was valuable because it combined something I care about personally with actual software development. It also forced me to think about perspective, because not everyone approaches training with the same habits or mindset. I want to keep refining the app, improve the analytics, make the system more stable and eventually explore iOS or web-based compatibility.",
-    tags: ["flutter", "dart", "fitness", "app development", "testing"],
-    download: {
-      label: "Download Android APK",
-      href: "downloads/app-release-2.apk.zip"
-    },
-    images: [
-      { src: "assets/images/project7/cover.png", caption: "cover frame" },
-      { src: "assets/images/project7/01.jpeg", caption: "workout page frame" },
-      { src: "assets/images/project7/02.jpeg", caption: "program page frame" },
-      { src: "assets/images/project7/03.jpeg", caption: "analytics page frame" }
-    ]
-  },
-
-  project8: {
-    file: "project_08.txt",
-    category: "data research",
-    title: "Exercise & Sleep Quality Study",
-    summary: "A sensor-based study about exercise and sleep quality, using Mi Band heart-rate data, ESP32 room measurements, phone audio and daily sleep questionnaires.",
-    lead: "This project was made for Making Sense of Sensors and looked at whether endurance exercise before sleep had a visible effect on sleep quality.",
-    sectionTitles: {
-      overview: "Overview & method",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "The Exercise & Sleep Quality Study combined several data sources: Mi Band heart-rate data, ESP32 temperature and humidity measurements, smartphone audio recordings and daily Likert-scale questionnaires. Participants followed rest, light exercise and hard exercise days, then measured their sleep overnight. We used RMSSD as a heart-rate variability metric, compared it with training intensity, and also looked at sleep scores, sleep duration, room conditions and restlessness from audio. The interesting part was not only the result, but how fragile the data chain became once people, sensors and routines were involved.",
-    process: "My contribution was mainly in setting up the exercise structure, cleaning and combining the final data, making early heart-rate and sleep-to-exercise visualisations, working on the participant plots and helping write and polish the final report. A lot of the work involved dealing with timestamp problems, missing audio files, sensor exports, participant folders, corrupted recordings and data that did not line up neatly. I helped make the data comparable enough to discuss patterns, while also staying critical about what those patterns could actually prove.",
-    outcome: "The final result was inconclusive in a useful way. We did not find a statistically significant relationship between exercise intensity and sleep quality. Some small trends appeared, but they were too inconsistent to claim anything strong. For me, the value of the project was learning how difficult everyday data research actually is. Sleep, exercise, stress, room conditions and human behaviour are all tangled together. This made evidence-based design feel less abstract, but also made me more critical of easy conclusions.",
-    tags: ["data", "sensors", "research", "sleep", "exercise", "arduino"],
-    images: [
-      { src: "assets/images/project8/cover.jpeg", caption: "mi-band for tracking heart-rate data frame" },
-      { src: "assets/images/project8/01.jpeg", caption: "sensor setup frame" },
-      { src: "assets/images/project8/02.jpeg", caption: "submission size frame" },
-      { src: "assets/images/project8/03.jpg", caption: "analysis and findings frame" }
-    ]
-  },
-
-  project9: {
-    file: "project_09.txt",
-    category: "system design",
-    title: "Project 09",
-    summary: "Placeholder entry for a future system design project.",
-    lead: "This entry has not been filled in yet. Add a short project note that explains the context, assignment and design intention.",
-    sectionTitles: {
-      overview: "Overview & system",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "Add a short overview of the system, context and central design challenge. Focus on what the project was, who it was for and how the proposed system worked.",
-    process: "Add your specific contribution here. Mention the research, mapping, sketching, prototyping, stakeholder work or strategy decisions you were personally involved in.",
-    outcome: "Add a short reflection here. Explain what the project taught you, what changed through the process and why it matters for your development as a designer.",
-    tags: ["system", "strategy", "mapping"],
-    images: [
-      { src: "assets/images/project9/cover.jpg", caption: "cover frame" },
-      { src: "assets/images/project9/01.jpg", caption: "context frame" },
-      { src: "assets/images/project9/02.jpg", caption: "process frame" },
-      { src: "assets/images/project9/03.jpg", caption: "outcome frame" }
-    ]
-  },
-
-  project10: {
-    file: "project_10.txt",
-    category: "product concept",
-    title: "Project 10",
-    summary: "Placeholder entry for a future product concept project.",
-    lead: "This entry has not been filled in yet. Add a short project note that explains the context, assignment and design intention.",
-    sectionTitles: {
-      overview: "Overview & product",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "Add a compact overview of the product concept, use context and main mechanism or form principle. Focus on what the product does and why it was designed.",
-    process: "Add your specific contribution here. Mention ideation, sketching, CAD, prototyping, material choices, testing or form development you personally worked on.",
-    outcome: "Add a short reflection here. Explain what the final concept showed, what you learned about product development and what you would improve next.",
-    tags: ["product", "form", "prototype"],
-    images: [
-      { src: "assets/images/project10/cover.jpg", caption: "cover frame" },
-      { src: "assets/images/project10/01.jpg", caption: "context frame" },
-      { src: "assets/images/project10/02.jpg", caption: "process frame" },
-      { src: "assets/images/project10/03.jpg", caption: "outcome frame" }
-    ]
-  },
-
-  project11: {
-    file: "project_11.txt",
-    category: "social design",
-    title: "Project 11",
-    summary: "Placeholder entry for a future social design project.",
-    lead: "This entry has not been filled in yet. Add a short project note that explains the context, assignment and design intention.",
-    sectionTitles: {
-      overview: "Overview & context",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "Add a short overview of the social context, target group and design question. Focus on the people involved and why the project mattered.",
-    process: "Add your specific contribution here. Mention interviews, observations, stakeholder mapping, concept development, testing, visual communication or facilitation work.",
-    outcome: "Add a short reflection here. Explain what the project taught you about designing with people, assumptions, social context and responsibility.",
-    tags: ["people", "society", "research"],
-    images: [
-      { src: "assets/images/project11/cover.jpg", caption: "cover frame" },
-      { src: "assets/images/project11/01.jpg", caption: "context frame" },
-      { src: "assets/images/project11/02.jpg", caption: "process frame" },
-      { src: "assets/images/project11/03.jpg", caption: "outcome frame" }
-    ]
-  },
-
-  project12: {
-    file: "project_12.txt",
-    category: "self-directed",
-    title: "Project 12",
-    summary: "Placeholder entry for a future self-directed project.",
-    lead: "This entry has not been filled in yet. Add a short project note that explains why you started the project and what you wanted to explore.",
-    sectionTitles: {
-      overview: "Overview & intention",
-      process: "My contribution",
-      outcome: "Reflection"
-    },
-    overview: "Add a compact overview of the project idea, personal motivation and intended outcome. Focus on what you wanted to test, build or understand.",
-    process: "Add your specific contribution here. For a self-directed project, describe how you structured the work, which tools you used and how you tested or iterated the result.",
-    outcome: "Add a short reflection here. Explain what the project taught you, how it connects to your identity as a designer and what the next step would be.",
-    tags: ["personal", "experiment", "design"],
-    images: [
-      { src: "assets/images/project12/cover.jpg", caption: "cover frame" },
-      { src: "assets/images/project12/01.jpg", caption: "context frame" },
-      { src: "assets/images/project12/02.jpg", caption: "process frame" },
-      { src: "assets/images/project12/03.jpg", caption: "outcome frame" }
-    ]
+  function renderIcons(scope = document) {
+    scope.querySelectorAll("[data-icon]:not([data-icon-ready])").forEach((el) => {
+      const shape = ICONS[el.dataset.icon];
+      if (!shape) return;
+      el.innerHTML = `<svg viewBox="0 0 88 88" shape-rendering="crispEdges" aria-hidden="true">${shape}</svg>`;
+      el.setAttribute("data-icon-ready", "");
+    });
   }
-};
 
-function getImageSrc(image) {
-  return typeof image === "string" ? image : image.src;
-}
+  /* ---------- frame + CRT effect ---------- */
 
-function getImageCaption(image) {
-  return typeof image === "string" ? "" : image.caption || "";
-}
+  function buildChrome() {
+    const fx = document.createElement("div");
+    fx.className = "fx-layer";
+    fx.setAttribute("aria-hidden", "true");
 
-function setActiveNavigation() {
-  navLinks.forEach((link) => {
-    if (link.dataset.link === currentPage) {
-      link.classList.add("active");
+    const frame = document.createElement("div");
+    frame.className = "crt-frame";
+    frame.setAttribute("aria-hidden", "true");
+
+    body.append(fx, frame);
+  }
+
+  function setFx(on) {
+    html.classList.toggle("fx-off", !on);
+    document.querySelectorAll("[data-fx-toggle]").forEach((btn) => {
+      btn.textContent = `FX: ${on ? "ON" : "OFF"}`;
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    store.set("maxos-fx", on ? "on" : "off");
+  }
+
+  /* ---------- page transition: split shutter ----------
+     Leaving: two black halves close over the screen, then the
+     next page loads. Arriving: the page starts closed (set by
+     the tiny script in <head>) and opens right away, without
+     waiting for images. */
+
+  function navigate(url) {
+    if (reducedMotion()) {
+      window.location.href = url;
+      return;
     }
-  });
-}
-
-function initMobileMenu() {
-  if (!mobileMenu || !mainNav) return;
-
-  mobileMenu.addEventListener("click", () => {
-    mainNav.classList.toggle("open");
-  });
-}
-
-function setDitherState(isOn) {
-  if (!desktop) return;
-
-  desktop.classList.toggle("dither-on", isOn);
-
-  if (fxToggle) {
-    fxToggle.textContent = `DITHER: ${isOn ? "ON" : "OFF"}`;
+    session.set("maxos-shutter", "1");
+    html.classList.remove("shutter-in", "shutter-open");
+    html.classList.add("shutter-close");
+    setTimeout(() => (window.location.href = url), SHUTTER_CLOSE);
   }
 
-  localStorage.setItem("dither-mode", isOn ? "on" : "off");
-}
-
-function initDitherToggle() {
-  const saved = localStorage.getItem("dither-mode");
-
-  if (saved === "off") {
-    setDitherState(false);
-  } else {
-    setDitherState(true);
+  function openShutter() {
+    session.remove("maxos-shutter");
+    if (!html.classList.contains("shutter-in")) return;
+    setTimeout(() => {
+      html.classList.add("shutter-open");
+      setTimeout(() => html.classList.remove("shutter-in", "shutter-open"), SHUTTER_OPEN + 40);
+    }, SHUTTER_HOLD);
   }
 
-  if (!fxToggle || !desktop) return;
-
-  fxToggle.addEventListener("click", () => {
-    const nextState = !desktop.classList.contains("dither-on");
-    setDitherState(nextState);
-  });
-}
-
-function initPageTransitions() {
-  document.querySelectorAll("a[href]").forEach((link) => {
-    const href = link.getAttribute("href");
-
-    if (!href) return;
-    if (href.startsWith("#")) return;
-    if (href.startsWith("http")) return;
-    if (href.startsWith("mailto:")) return;
-    if (href.startsWith("tel:")) return;
-    if (link.hasAttribute("target")) return;
-
-    link.addEventListener("click", (event) => {
-      if (!desktop) return;
-
+  function wireTransitions() {
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest("a[href]");
+      if (!link || link.target || link.hasAttribute("download")) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+      if (!/^https?:$/.test(url.protocol)) return;
       event.preventDefault();
-
-      mainNav?.classList.remove("open");
-
-      desktop.classList.remove("page-enter");
-      desktop.classList.add("page-leave");
-
-      window.setTimeout(() => {
-        window.location.href = href;
-      }, 430);
+      navigate(url.href);
     });
-  });
-}
 
-function renderProjectsGrid() {
-  if (!projectsGrid) return;
-
-  const hiddenProjects = ["project9", "project10", "project11", "project12"];
-
-  const projectEntries = Object.entries(projectData).filter(([key]) => {
-    return !hiddenProjects.includes(key);
-  });
-
-  projectsGrid.innerHTML = projectEntries
-    .map(([key, project], index) => {
-      const number = String(index + 1).padStart(2, "0");
-      const cover = getImageSrc(project.images[0]);
-
-      return `
-        <article class="project-card">
-          <div class="project-card-bar">
-            <span>card_${number}</span>
-            <span>${project.category}</span>
-          </div>
-
-          <button class="project-thumb-button" type="button" data-project="${key}">
-            <img src="${cover}" alt="${project.title} preview">
-          </button>
-
-          <div class="project-card-body">
-            <h2>${project.title}</h2>
-            <p>${project.summary}</p>
-
-            <button type="button" data-project="${key}">
-              Open file
-            </button>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-
-  projectsGrid.querySelectorAll("[data-project]").forEach((button) => {
-    button.addEventListener("click", () => {
-      openProject(button.dataset.project);
+    // coming back with the browser's back button: never stay closed
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) html.classList.remove("shutter-close", "shutter-in", "shutter-open");
     });
-  });
-}
-
-function openProject(projectKey) {
-  const project = projectData[projectKey];
-
-  if (!project || !projectOverlay) return;
-
-  activeProjectKey = projectKey;
-  activeImageIndex = 0;
-
-  projectModalFile.textContent = project.file;
-  projectModalCategory.textContent = project.category;
-  projectModalTitle.textContent = project.title;
-  projectModalLead.textContent = project.lead;
-  projectModalOverview.textContent = project.overview;
-  projectModalProcess.textContent = project.process;
-  projectModalOutcome.textContent = project.outcome;
-
-  projectModalOverviewTitle.textContent = project.sectionTitles?.overview || "Overview";
-  projectModalProcessTitle.textContent = project.sectionTitles?.process || "My contribution";
-  projectModalOutcomeTitle.textContent = project.sectionTitles?.outcome || "Reflection";
-
-  projectModalTags.innerHTML = project.tags
-    .map((tag) => `<span>${tag}</span>`)
-    .join("");
-
-  renderGallery();
-  updateProjectImage();
-  closeLightbox();
-
-  projectOverlay.classList.add("open");
-  projectOverlay.setAttribute("aria-hidden", "false");
-}
-
-function openProjectFromUrl() {
-  if (currentPage !== "projects") return;
-
-  const params = new URLSearchParams(window.location.search);
-  const projectKey = params.get("project");
-
-  if (!projectKey) return;
-  if (!projectData[projectKey]) return;
-
-  openProject(projectKey);
-}
-
-function closeProject() {
-  if (!projectOverlay) return;
-
-  projectOverlay.classList.remove("open");
-  projectOverlay.setAttribute("aria-hidden", "true");
-  closeLightbox();
-
-  if (currentPage === "projects") {
-    const cleanUrl = window.location.pathname;
-    window.history.replaceState({}, "", cleanUrl);
-  }
-}
-
-function renderGallery() {
-  const project = projectData[activeProjectKey];
-
-  if (!project || !projectGalleryStrip) return;
-
-  projectGalleryStrip.innerHTML = project.images
-    .map((image, index) => {
-      return `
-        <button class="gallery-thumb" type="button" data-image-index="${index}">
-          <img src="${getImageSrc(image)}" alt="Project image ${index + 1}">
-        </button>
-      `;
-    })
-    .join("");
-
-  projectGalleryStrip.querySelectorAll(".gallery-thumb").forEach((button) => {
-    button.addEventListener("click", () => {
-      activeImageIndex = Number(button.dataset.imageIndex);
-      updateProjectImage();
-    });
-  });
-}
-
-function updateProjectImage() {
-  const project = projectData[activeProjectKey];
-
-  if (!project || !projectMainImageTag) return;
-
-  const image = project.images[activeImageIndex];
-  const imageSrc = getImageSrc(image);
-  const caption = getImageCaption(image);
-
-  projectMainImageTag.src = imageSrc;
-  projectMainImageTag.alt = `${project.title} image ${activeImageIndex + 1}`;
-
-  projectImageCounter.textContent =
-    `${String(activeImageIndex + 1).padStart(2, "0")} / ${String(project.images.length).padStart(2, "0")}`;
-
-  projectImageCaption.textContent = caption;
-
-  projectGalleryStrip.querySelectorAll(".gallery-thumb").forEach((thumb, index) => {
-    thumb.classList.toggle("active", index === activeImageIndex);
-  });
-
-  updateLightboxImage();
-}
-
-function changeImage(direction) {
-  const project = projectData[activeProjectKey];
-
-  if (!project) return;
-
-  activeImageIndex =
-    (activeImageIndex + direction + project.images.length) % project.images.length;
-
-  updateProjectImage();
-}
-
-function openLightbox() {
-  if (!lightbox || !projectModalBody) return;
-
-  projectModalBody.classList.add("hidden");
-  lightbox.classList.add("open");
-  lightbox.setAttribute("aria-hidden", "false");
-
-  updateLightboxImage();
-}
-
-function closeLightbox() {
-  if (!lightbox || !projectModalBody) return;
-
-  lightbox.classList.remove("open");
-  lightbox.setAttribute("aria-hidden", "true");
-  projectModalBody.classList.remove("hidden");
-}
-
-function updateLightboxImage() {
-  const project = projectData[activeProjectKey];
-
-  if (!project || !lightboxImage || !lightboxCounter) return;
-
-  const image = project.images[activeImageIndex];
-
-  lightboxImage.src = getImageSrc(image);
-  lightboxImage.alt = `${project.title} enlarged image ${activeImageIndex + 1}`;
-  lightboxCounter.textContent = `${activeImageIndex + 1} / ${project.images.length}`;
-}
-
-function initProjectModal() {
-  if (!projectOverlay) return;
-
-  if (projectClose) {
-    projectClose.addEventListener("click", closeProject);
   }
 
-  projectOverlay.addEventListener("click", (event) => {
-    if (event.target === projectOverlay) {
-      closeProject();
+  /* ---------- menu bar ---------- */
+
+  function buildMenubar() {
+    const bar = document.querySelector("[data-menubar]");
+    if (!bar) return;
+
+    const links = NAV_ITEMS.map(
+      (item) =>
+        `<a class="menu-link" href="${ROOT}${item.href}"${
+          item.id === ACTIVE ? ' aria-current="page"' : ""
+        }>${item.label}</a>`
+    ).join("");
+
+    // back = one folder up, taken from the path line on the page
+    const pathLinks = document.querySelectorAll(".path a");
+    const parent = pathLinks[pathLinks.length - 1];
+    const back = parent
+      ? `<a class="menu-back" href="${parent.getAttribute("href")}" aria-label="Back to ${parent.textContent}"><span aria-hidden="true">←</span><span class="menu-back-text">Back</span></a>`
+      : "";
+
+    bar.innerHTML = `
+      ${back}
+      <a class="sys-btn" href="${ROOT}" aria-label="MAX.OS, back to the desktop">MAX.OS</a>
+      <nav class="menu-nav" aria-label="Main">${links}</nav>
+      <span class="menu-spacer"></span>
+      <button class="menu-tool menu-tool--fx" type="button" data-fx-toggle title="Toggle the CRT screen effect">FX: ON</button>
+      <button class="menu-tool menu-tool--ink" type="button" data-contact-open>Contact</button>
+      <span class="menu-clock" data-clock aria-hidden="true">--:--</span>
+      <button class="menu-tool menu-toggle" type="button" aria-expanded="false" aria-controls="menuDrawer" data-menu-toggle>Menu</button>
+      <div class="menu-drawer" id="menuDrawer" hidden>
+        <nav class="menu-nav" aria-label="Main">${links}</nav>
+        <button class="menu-tool" type="button" data-fx-toggle>FX: ON</button>
+      </div>
+    `;
+
+    const toggle = bar.querySelector("[data-menu-toggle]");
+    const drawer = bar.querySelector(".menu-drawer");
+
+    const setDrawer = (open) => {
+      drawer.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? "Close" : "Menu";
+    };
+
+    toggle.addEventListener("click", () => setDrawer(drawer.hidden));
+    document.addEventListener("click", (event) => {
+      if (!drawer.hidden && !bar.contains(event.target)) setDrawer(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !drawer.hidden) setDrawer(false);
+    });
+    window.addEventListener("resize", () => {
+      if (isDesktopWidth() && !drawer.hidden) setDrawer(false);
+    });
+  }
+
+  function startClock() {
+    const clock = document.querySelector("[data-clock]");
+    if (!clock) return;
+    const format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+    const tick = () => (clock.textContent = format.format(new Date()));
+    tick();
+    setInterval(tick, 20000);
+  }
+
+  /* ---------- window shutter ----------
+     The page transition, sized to one window: two halves close
+     over the rect, `swap` runs while it's shut (show or remove the
+     window behind it), then they open again. rect is in viewport
+     coordinates: {left, top, width, height}. */
+
+  const WIN_SHUTTER = { close: 260, hold: 160, open: 310 }; // keep in sync with .win-shutter in style.css
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function shutter(rect, swap) {
+    if (reducedMotion() || !rect) {
+      await swap?.();
+      return;
     }
-  });
-
-  // Lightbox disabled: project images are shown uncropped in the modal.
-
-  if (lightboxBack) {
-    lightboxBack.addEventListener("click", closeLightbox);
+    const el = document.createElement("div");
+    el.className = "win-shutter is-closing";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = "<span></span><span></span>";
+    Object.assign(el.style, {
+      left: `${Math.round(rect.left)}px`,
+      top: `${Math.round(rect.top)}px`,
+      width: `${Math.round(rect.width)}px`,
+      height: `${Math.round(rect.height)}px`,
+    });
+    body.append(el);
+    await sleep(WIN_SHUTTER.close);
+    el.className = "win-shutter is-shut";
+    await swap?.();
+    await sleep(WIN_SHUTTER.hold);
+    el.className = "win-shutter is-opening";
+    await sleep(WIN_SHUTTER.open);
+    el.remove();
   }
 
-  if (lightboxPrev) {
-    lightboxPrev.addEventListener("click", () => changeImage(-1));
-  }
+  const rectOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  };
 
-  if (lightboxNext) {
-    lightboxNext.addEventListener("click", () => changeImage(1));
-  }
-}
+  /* ---------- clear glass ----------
+     The CRT layer (scanlines + dots) covers the whole screen.
+     Photos you're meant to look at get a hole cut in it, so they
+     stay sharp while everything around them keeps the effect.
+     clearGlass(el) cuts a hole over el and keeps following it
+     (scrolling, dragging, resizing); clearGlass(el, false) closes it. */
 
-function openProfilePhoto() {
-  if (!profileOverlay) return;
+  const glass = new Set();
+  let glassFrame = 0;
+  let glassKey = "";
 
-  profileOverlay.classList.add("open");
-  profileOverlay.setAttribute("aria-hidden", "false");
-}
-
-function closeProfilePhoto() {
-  if (!profileOverlay) return;
-
-  profileOverlay.classList.remove("open");
-  profileOverlay.setAttribute("aria-hidden", "true");
-}
-
-function initProfilePhoto() {
-  if (!profileFileButton || !profileOverlay) return;
-
-  profileFileButton.addEventListener("click", openProfilePhoto);
-
-  profileOverlay.addEventListener("click", (event) => {
-    if (event.target === profileOverlay) {
-      closeProfilePhoto();
+  function setFxMask(fx, holes) {
+    const s = fx.style;
+    if (!holes.length) {
+      ["maskImage", "maskPosition", "maskSize", "maskRepeat", "maskComposite"].forEach((p) => {
+        s[p] = "";
+        s[`webkit${p[0].toUpperCase()}${p.slice(1)}`] = "";
+      });
+      return;
     }
-  });
-}
-
-document.addEventListener("keydown", (event) => {
-  const profileOpen = profileOverlay && profileOverlay.classList.contains("open");
-
-  if (profileOpen && event.key === "Escape") {
-    closeProfilePhoto();
-    return;
+    const base = fx.getBoundingClientRect();
+    const full = "linear-gradient(#000 0 0)";
+    const image = [full, ...holes.map(() => full)].join(", ");
+    const position = ["0 0", ...holes.map((r) => `${Math.round(r.left - base.left)}px ${Math.round(r.top - base.top)}px`)].join(", ");
+    const size = ["100% 100%", ...holes.map((r) => `${Math.round(r.width)}px ${Math.round(r.height)}px`)].join(", ");
+    s.webkitMaskImage = s.maskImage = image;
+    s.webkitMaskPosition = s.maskPosition = position;
+    s.webkitMaskSize = s.maskSize = size;
+    s.webkitMaskRepeat = s.maskRepeat = "no-repeat";
+    // holes are merged first (add), then cut out of the full layer (exclude),
+    // so overlapping holes never cancel each other out
+    s.webkitMaskComposite = ["xor", ...holes.map(() => "source-over")].join(", ");
+    s.maskComposite = ["exclude", ...holes.map(() => "add")].join(", ");
   }
 
-  const modalOpen = projectOverlay && projectOverlay.classList.contains("open");
-  const lightboxOpen = lightbox && lightbox.classList.contains("open");
+  // a window lying on top of a photo keeps its CRT effect: cut it out of the hole
+  const zOf = (el) => Number(getComputedStyle(el).zIndex) || 0;
 
-  if (!modalOpen) return;
+  function coversOf(el) {
+    const own = el.closest("dialog.os-window, .pd-max");
+    const z = own ? zOf(own) : 0;
+    return [...document.querySelectorAll("dialog.os-window[open]")]
+      .filter((d) => d !== own && zOf(d) > z && getComputedStyle(d).visibility !== "hidden")
+      .map((d) => d.firstElementChild.getBoundingClientRect());
+  }
 
-  if (event.key === "Escape") {
-    if (lightboxOpen) {
-      closeLightbox();
+  function subtractRect(r, c) {
+    const top = Math.max(r.top, c.top);
+    const bottom = Math.min(r.bottom, c.bottom);
+    const left = Math.max(r.left, c.left);
+    const right = Math.min(r.right, c.right);
+    if (top >= bottom || left >= right) return [r];
+    const box = (l, t, rr, b) => ({ left: l, top: t, right: rr, bottom: b, width: rr - l, height: b - t });
+    return [
+      box(r.left, r.top, r.right, top), // above
+      box(r.left, bottom, r.right, r.bottom), // below
+      box(r.left, top, left, bottom), // left
+      box(right, top, r.right, bottom), // right
+    ].filter((p) => p.width >= 1 && p.height >= 1);
+  }
+
+  function glassTick() {
+    glassFrame = 0;
+    const fx = document.querySelector(".fx-layer");
+    if (!fx) return;
+    const holes = [];
+    for (const el of glass) {
+      if (!el.isConnected) {
+        glass.delete(el);
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      let parts = [r];
+      for (const c of coversOf(el)) parts = parts.flatMap((p) => subtractRect(p, c));
+      holes.push(...parts);
+    }
+    const key = holes.map((r) => [r.left, r.top, r.width, r.height].map(Math.round).join(",")).join(";");
+    if (key !== glassKey) {
+      glassKey = key;
+      setFxMask(fx, holes);
+    }
+    if (glass.size) glassFrame = requestAnimationFrame(glassTick);
+  }
+
+  function clearGlass(el, on = true) {
+    if (!el) return;
+    if (on) glass.add(el);
+    else glass.delete(el);
+    if (!glassFrame) glassFrame = requestAnimationFrame(glassTick);
+  }
+
+  const glassIn = (scope, on) => scope.querySelectorAll("[data-glass]").forEach((el) => clearGlass(el, on));
+
+  /* ---------- windows (contact, portrait, ...) ----------
+     <dialog class="os-dialog os-window"> opens as a normal
+     window on the page: no dark overlay, draggable, click to
+     bring it to the front, Esc or × to close. It zooms open
+     from the button or icon that opened it.
+     data-place="menu" puts it top right, under the menu bar. */
+
+  let zTop = 120;
+
+  function placeWindow(dialog, source) {
+    const win = dialog.firstElementChild;
+    const w = win.offsetWidth;
+    const h = win.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const minTop = 8 + 52 + 16;
+    let left;
+    let top;
+    if (!isDesktopWidth()) {
+      left = (vw - w) / 2;
+      top = minTop;
+    } else if (dialog.dataset.place === "menu" || !source) {
+      left = vw - w - 28;
+      top = minTop;
     } else {
-      closeProject();
+      const r = source.getBoundingClientRect();
+      left = r.left - w - 24;
+      if (left < 24) left = r.right + 24;
+      top = r.top - 20;
     }
+    left = Math.max(16, Math.min(left, vw - w - 16));
+    top = Math.max(minTop, Math.min(top, vh - h - 16));
+    dialog.style.left = `${Math.round(left)}px`;
+    dialog.style.top = `${Math.round(top)}px`;
   }
 
-  if (event.key === "ArrowLeft") {
-    changeImage(-1);
+  function toFront(dialog) {
+    zTop += 1;
+    dialog.style.zIndex = String(zTop);
   }
 
-  if (event.key === "ArrowRight") {
-    changeImage(1);
+  async function openDialog(dialog, source = null) {
+    if (!dialog) return;
+    if (!dialog.classList.contains("os-window")) {
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (dialog.open) {
+      if (!dialog._busy) toFront(dialog);
+      return;
+    }
+    if (dialog._busy) return;
+    dialog._busy = true;
+    dialog.style.translate = "";
+    dialog.classList.add("is-preparing");
+    dialog.show();
+    toFront(dialog);
+    placeWindow(dialog, source);
+    // the shutter closes where the window will be, and opens on it
+    await shutter(rectOf(dialog.firstElementChild), () => dialog.classList.remove("is-preparing"));
+    dialog._busy = false;
+    if (!dialog.open) return;
+    (dialog.querySelector("[data-close]") || dialog).focus({ preventScroll: true });
+    glassIn(dialog, true); // photos inside skip the CRT layer
   }
-});
 
-window.addEventListener("load", () => {
-  setActiveNavigation();
-  initMobileMenu();
-  initDitherToggle();
-  initPageTransitions();
-  renderProjectsGrid();
-  initProjectModal();
-  initProfilePhoto();
-  openProjectFromUrl();
-
-  if (desktop) {
-    desktop.classList.add("page-enter");
-
-    window.setTimeout(() => {
-      desktop.classList.remove("page-enter");
-    }, 380);
+  async function closeDialog(dialog) {
+    if (!dialog || !dialog.open || dialog._busy) return;
+    if (!dialog.classList.contains("os-window")) {
+      dialog.close();
+      return;
+    }
+    dialog._busy = true;
+    glassIn(dialog, false);
+    await shutter(rectOf(dialog.firstElementChild), () => dialog.close());
+    dialog._busy = false;
   }
-});
+
+  function wireDialog(dialog) {
+    if (dialog.dataset.wired) return;
+    dialog.dataset.wired = "1";
+
+    // modal fallback: click on the backdrop closes
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog && !dialog.classList.contains("os-window")) closeDialog(dialog);
+    });
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeDialog(dialog);
+    });
+    dialog.addEventListener("pointerdown", () => {
+      if (dialog.classList.contains("os-window")) toFront(dialog);
+    });
+
+    dialog.querySelectorAll("[data-close]").forEach((btn) =>
+      btn.addEventListener("click", () => closeDialog(dialog))
+    );
+
+    makeDraggable(dialog);
+  }
+
+  // Esc closes the front-most open window
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const open = [...document.querySelectorAll("dialog.os-window[open]")];
+    if (!open.length) return;
+    open.sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0));
+    event.preventDefault();
+    closeDialog(open[0]);
+  });
+
+  // drag a window around by its title bar (desktop only)
+  function makeDraggable(dialog) {
+    const handle = dialog.querySelector("[data-drag-handle]");
+    if (!handle) return;
+
+    let startX = 0;
+    let startY = 0;
+    let baseX = 0;
+    let baseY = 0;
+    let dragging = false;
+
+    handle.addEventListener("pointerdown", (event) => {
+      if (!isDesktopWidth() || event.button !== 0 || event.target.closest("button, a")) return;
+      dragging = true;
+      dialog.classList.add("is-dragging");
+      const [x = "0px", y = "0px"] = (dialog.style.translate || "").split(" ");
+      baseX = parseFloat(x) || 0;
+      baseY = parseFloat(y) || 0;
+      startX = event.clientX;
+      startY = event.clientY;
+      handle.setPointerCapture(event.pointerId);
+    });
+
+    handle.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const dx = baseX + event.clientX - startX;
+      const dy = baseY + event.clientY - startY;
+      dialog.style.translate = `${dx}px ${dy}px`;
+    });
+
+    const stop = () => {
+      dragging = false;
+      dialog.classList.remove("is-dragging");
+    };
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+  }
+
+  /* ---------- contact window ---------- */
+
+  let contactDialog = null;
+
+  function buildContact() {
+    const dialog = document.createElement("dialog");
+    dialog.className = "os-dialog os-window";
+    dialog.id = "contactDialog";
+    dialog.dataset.place = "menu";
+    dialog.setAttribute("aria-labelledby", "contactTitle");
+    dialog.innerHTML = `
+      <article class="window contact-window">
+        <div class="window-bar" data-drag-handle>
+          <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="title">contact.app</p>
+          <div class="bar-end"><button class="win-close" type="button" data-close aria-label="Close contact window">×</button></div>
+        </div>
+        <div class="window-body">
+          <p class="system-label">/max.os/contact</p>
+          <h2 class="contact-title" id="contactTitle">Say hi</h2>
+          <p class="contact-text">Internship, project, question, or just want to talk prototypes? Send me a message.</p>
+          <div class="contact-rows">
+            <div class="contact-row">
+              <div>
+                <p class="k">email</p>
+                <p class="v">${CONFIG.email}</p>
+              </div>
+              <div class="contact-actions">
+                <button class="btn" type="button" data-copy-email>Copy</button>
+                <a class="btn btn--ink" href="mailto:${CONFIG.email}">Mail</a>
+              </div>
+            </div>
+            <div class="contact-row">
+              <div>
+                <p class="k">linkedin</p>
+                <p class="v">${CONFIG.linkedinLabel}</p>
+              </div>
+              <div class="contact-actions">
+                <a class="btn btn--ink" href="${CONFIG.linkedin}" target="_blank" rel="noopener noreferrer">Open</a>
+              </div>
+            </div>
+          </div>
+          <p class="contact-status" data-contact-status aria-live="polite">&gt; ready</p>
+        </div>
+      </article>
+    `;
+    body.append(dialog);
+    wireDialog(dialog);
+    contactDialog = dialog;
+
+    const status = dialog.querySelector("[data-contact-status]");
+    const copyBtn = dialog.querySelector("[data-copy-email]");
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(CONFIG.email);
+        status.textContent = "> email copied to clipboard";
+        copyBtn.textContent = "Copied";
+      } catch {
+        status.textContent = `> copy failed, the address is ${CONFIG.email}`;
+      }
+      setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
+    });
+
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-contact-open]");
+      if (!btn) return;
+      if (contactDialog.open && btn.closest(".menubar")) closeDialog(contactDialog);
+      else openContact(btn);
+    });
+  }
+
+  function openContact(source = null) {
+    if (!contactDialog) return;
+    contactDialog.querySelector("[data-contact-status]").textContent = "> ready";
+    openDialog(contactDialog, source);
+  }
+
+  /* ---------- tabs (any [data-tabs] block) ---------- */
+
+  function wireTabs(scope = document) {
+    scope.querySelectorAll("[data-tabs]").forEach((group) => {
+      const tabs = [...group.querySelectorAll('[role="tab"]')];
+      const select = (tab, focus = false) => {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute("aria-selected", String(on));
+          t.tabIndex = on ? 0 : -1;
+          const panel = document.getElementById(t.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !on;
+        });
+        if (focus) tab.focus();
+      };
+
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => select(tab));
+        tab.addEventListener("keydown", (event) => {
+          const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+          if (!(event.key in keys)) return;
+          event.preventDefault();
+          select(tabs[(i + keys[event.key] + tabs.length) % tabs.length], true);
+        });
+      });
+
+      select(tabs.find((t) => t.getAttribute("aria-selected") === "true") || tabs[0]);
+    });
+  }
+
+  /* ---------- start ---------- */
+
+  buildChrome();
+  buildMenubar();
+  buildContact();
+  setFx(store.get("maxos-fx") !== "off");
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-fx-toggle]")) setFx(html.classList.contains("fx-off"));
+  });
+  startClock();
+  renderIcons();
+  wireTabs();
+  wireTransitions();
+  document.querySelectorAll("dialog.os-dialog").forEach(wireDialog);
+  openShutter();
+
+  // shared helpers for the page scripts in js/apps/
+  window.MAXOS = {
+    root: ROOT,
+    config: CONFIG,
+    store,
+    session,
+    renderIcons,
+    openDialog,
+    closeDialog,
+    wireDialog,
+    navigate,
+    openContact,
+    shutter,
+    rectOf,
+    clearGlass,
+    setFx: (on) => setFx(on),
+    isFxOn: () => !html.classList.contains("fx-off"),
+  };
+})();

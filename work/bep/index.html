@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bachelor end project | Max Otten</title>
+  <meta name="description" content="Max Otten's bachelor end project. Currently under construction.">
+  <meta property="og:title" content="Bachelor end project | Max Otten">
+  <meta property="og:description" content="Max Otten's bachelor end project. Currently under construction.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#1b2113">
+  <script>try{if(sessionStorage.getItem("maxos-shutter")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("shutter-in")}catch(e){}</script>
+  <link rel="icon" href="../../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/apps/bep.css">
+</head>
+<body data-root="../../" data-nav="work" data-app="bep">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="menubar" data-menubar></header>
+  <main class="screen bep-screen" id="main">
+    <div class="tape" aria-hidden="true"></div>
+
+    <div class="bep-layout">
+      <header class="bep-head">
+        <nav class="path" aria-label="Path"><a href="../../">max.os</a><span>/</span><a href="../">work</a><span>/</span><span aria-current="page">bep</span></nav>
+        <h1>Bachelor end project</h1>
+        <p class="lede">Under construction. My bachelor end project starts next semester, so there's nothing to show here yet. Until then: sudoku.</p>
+      </header>
+
+      <section class="window sudoku" aria-label="Sudoku">
+        <div class="window-bar">
+          <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="title">sudoku.exe</p>
+          <div class="bar-end"></div>
+        </div>
+        <div class="sudoku-body" data-sudoku>
+          <div class="sudoku-board-wrap">
+            <div class="sudoku-board" role="grid" aria-label="Sudoku board, use the arrow keys and type 1 to 9" data-board></div>
+            <div class="sudoku-solved" data-solved hidden>
+              <p class="sudoku-solved-title">Solved.</p>
+              <p>The BEP still isn't, though.</p>
+              <button class="btn btn--ink" type="button" data-new>Play again</button>
+            </div>
+          </div>
+          <div class="sudoku-pad" data-pad aria-label="Number pad"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="../../js/main.js"></script>
+  <script src="../../js/apps/bep.js"></script>
+</body>
+</html>

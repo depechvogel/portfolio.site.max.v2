@@ -1,102 +1,91 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>Max Portfolio</title>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Max Otten | MAX.OS portfolio</title>
+  <meta name="description" content="Portfolio of Max Otten, Industrial Design student at TU/e: prototyping, physical-digital interaction and human-centred technology.">
+  <meta property="og:title" content="Max Otten | MAX.OS portfolio">
+  <meta property="og:description" content="Portfolio of Max Otten, Industrial Design student at TU/e: prototyping, physical-digital interaction and human-centred technology.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#1b2113">
+  <script>try{if(sessionStorage.getItem("maxos-shutter")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("shutter-in")}catch(e){}</script>
+  <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link 
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" 
-    rel="stylesheet"
-  >
-
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/apps/desktop.css">
 </head>
+<body data-root="./" data-nav="home" data-app="desktop">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="menubar" data-menubar></header>
+  <main class="screen desktop-screen" id="main">
+    <section class="boot">
+      <p class="path"><span aria-current="page">max.os</span><span>/</span><span>desktop</span></p>
+      <h1 class="boot-title">Max<br>Portfolio</h1>
+      <p class="boot-intro">
+        Third-year Industrial Design student at TU/e focused on hands-on prototyping, physical-digital interaction and human-centred technology in areas like health, movement and accessibility.
+      </p>
+    </section>
 
-<body data-page="home">
-  <div class="desktop" id="desktop">
-    <div class="screen-wipe" id="screenWipe"></div>
+    <nav class="desktop-icons" aria-label="Desktop">
+      <a class="file" href="work/" style="--i:0">
+        <span class="icon" data-icon="folder"></span>
+        <span class="file-label">work/</span>
+      </a>
+      <a class="file" href="piv/" style="--i:1">
+        <span class="icon" data-icon="doc"></span>
+        <span class="file-label">PI&amp;V</span>
+      </a>
+      <a class="file" href="development/" style="--i:2">
+        <span class="icon" data-icon="doc"></span>
+        <span class="file-label">Development</span>
+      </a>
+      <button class="file" type="button" data-portrait-open style="--i:3">
+        <span class="icon" data-icon="photo"></span>
+        <span class="file-label">portrait.jpeg</span>
+      </button>
+      <button class="file" type="button" data-contact-open style="--i:4">
+        <span class="icon" data-icon="mail"></span>
+        <span class="file-label">contact.app</span>
+      </button>
+      <a class="file" href="https://www.linkedin.com/in/max-otten-81474a243" target="_blank" rel="noopener noreferrer" style="--i:5">
+        <span class="icon" data-icon="link"></span>
+        <span class="file-label">LinkedIn</span>
+      </a>
+    </nav>
 
-    <header class="menu-bar">
-      <a class="system-button" href="index.html">MAX.OS</a>
+    <section class="window terminal-window" aria-label="Terminal">
+      <div class="window-bar">
+        <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="title">terminal.app</p>
+        <div class="bar-end"></div>
+      </div>
+      <div class="term" data-terminal>
+        <div class="term-log" data-term-log></div>
+        <form class="term-line" data-term-form autocomplete="off">
+          <label class="term-prompt" for="termInput">max@max.os:~$</label>
+          <input class="term-input" id="termInput" data-term-input type="text" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go">
+        </form>
+      </div>
+    </section>
+  </main>
 
-      <div class="menu-spacer"></div>
-    </header>
-
-    <main class="screen home-screen">
-      <section class="boot-panel">
-        <p class="system-label">MAX.OS / portfolio disk mounted</p>
-
-        <h1>MAX<br>PORTFOLIO</h1>
-
-        <p class="intro-text">
-          Second-year Industrial Design student at TU/e focused on hands-on prototyping, physical-digital interaction and human-centred technology in areas like health, movement and accessibility.
-        </p>
-
-        <div class="terminal-lines">
-          <p><span>&gt;</span> loading industrial design archive...</p>
-          <p><span>&gt;</span> projects / pi&amp;v / development found</p>
-          <p><span>&gt;</span> choose file to continue</p>
-        </div>
-      </section>
-
-      <section class="desktop-file-grid" aria-label="Portfolio navigation">
-        <a href="projects.html" class="desktop-file grid-projects">
-          <span class="folder-icon" aria-hidden="true"></span>
-          <p>Projects</p>
-        </a>
-
-        <a href="piv.html" class="desktop-file grid-piv">
-          <span class="file-icon" aria-hidden="true"></span>
-          <p>PI&amp;V</p>
-        </a>
-
-        <a href="competence.html" class="desktop-file grid-competence">
-          <span class="file-icon" aria-hidden="true"></span>
-          <p>Development</p>
-        </a>
-
-        <button class="desktop-file grid-profile" id="profileFileButton" type="button">
-          <span class="photo-icon" aria-hidden="true"></span>
-          <p>portrait.jpeg</p>
-        </button>
-
-        <a href="https://www.linkedin.com/in/max-otten-81474a243" target="_blank" rel="noopener noreferrer" class="desktop-file grid-linkedin">
-          <span class="link-icon" aria-hidden="true"></span>
-          <p>LinkedIn</p>
-        </a>
-
-        <a href="https://www.tue.nl/studeren/bachelor-college/bachelor-industrial-design/" target="_blank" rel="noopener noreferrer" class="desktop-file grid-tue">
-          <span class="link-icon" aria-hidden="true"></span>
-          <p>TU/e ID</p>
-        </a>
-      </section>
-    </main>
-
-    <div class="profile-overlay" id="profileOverlay" aria-hidden="true">
-      <article class="window profile-photo-window" role="dialog" aria-modal="true" aria-label="Profile photo">
-        <div class="window-bar profile-photo-bar">
-          <div class="window-controls">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-
-          <p>portrait.jpeg</p>
-        </div>
-
-        <div class="profile-photo-content">
-          <img src="assets/images/profile/max-profile.jpeg" alt="Portrait of Max Otten">
-        </div>
-
-        <p class="profile-photo-caption">max.otten</p>
-      </article>
-    </div>
-  </div>
-
-  <script src="js/main.js"></script>
+  <dialog class="os-dialog os-window" id="portraitDialog" aria-label="Portrait of Max Otten">
+    <article class="window portrait-window">
+      <div class="window-bar" data-drag-handle>
+        <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="title">portrait.jpeg</p>
+        <div class="bar-end"><button class="win-close" type="button" data-close aria-label="Close portrait">×</button></div>
+      </div>
+      <div class="portrait-content" data-glass>
+        <img src="assets/images/profile/max-profile.jpeg" alt="Portrait of Max Otten" loading="lazy">
+      </div>
+      <p class="portrait-caption">max.otten</p>
+    </article>
+  </dialog>
+  <script src="./js/main.js"></script>
+  <script src="./js/apps/desktop.js"></script>
 </body>
 </html>
